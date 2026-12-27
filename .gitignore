@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+*.blend
+*.blend[0-9]
+*.pem
+*.key
+hal_voice_native/hal_native
+hal_voice_native/hal_keychain
+dist/
+build/
