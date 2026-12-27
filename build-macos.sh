@@ -12,6 +12,18 @@ codesign --force --sign - "$root/hal_voice_native/hal_native"
 codesign --force --sign - "$root/hal_voice_native/hal_keychain"
 "$root/hal_voice_native/hal_native" --self-test
 archive="$root/dist/hal-voice-studio-macos-$(uname -m).zip"
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$stage/hal_voice_native"
+cp "$root/hal_voice_native/__init__.py" "$root/hal_voice_native/studio_tools.py" "$root/hal_voice_native/hal_native" "$root/hal_voice_native/hal_keychain" "$stage/hal_voice_native/"
+cp "$root/LICENSE" "$root/README.md" "$stage/hal_voice_native/"
+cat > "$stage/hal_voice_native/SOURCE.txt" <<'NOTICE'
+Hal Voice Studio — GPL-3.0-or-later
+Corresponding source and build instructions:
+https://github.com/AryehEast/hal-blender-voice/tree/v0.5.1
+https://github.com/AryehEast/hal-blender-voice/archive/refs/tags/v0.5.1.zip
+The complete GNU GPL license is included as LICENSE.
+NOTICE
 rm -f "$archive"
-zip -q "$archive" hal_voice_native/__init__.py hal_voice_native/studio_tools.py hal_voice_native/hal_native hal_voice_native/hal_keychain
+(cd "$stage" && zip -q -r "$archive" hal_voice_native)
 echo "Install from Disk: $archive"

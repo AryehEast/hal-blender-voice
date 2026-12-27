@@ -1,9 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-bl_info = {"name":"Hal Voice Studio (Native)","author":"Artifact","version":(0,5,0),"blender":(4,3,0),"location":"View3D > Sidebar > Hal","category":"3D View"}
-import bpy, json, math, os, pathlib, subprocess, time, zlib
+bl_info = {"name":"Hal Voice Studio (Native)","author":"Artifact","version":(0,5,1),"blender":(4,3,0),"location":"View3D > Sidebar > Hal","category":"3D View"}
+import bpy, json, math, os, pathlib, subprocess, time, zlib, stat
 from mathutils import Vector
 from . import studio_tools as st
-ROOT=pathlib.Path(__file__).parent
+ROOT=pathlib.Path(__file__).resolve().parent
+def native_helper(name):
+    """Blender's legacy ZIP extractor does not preserve executable mode."""
+    if name not in {"hal_native", "hal_keychain"}:
+        raise ValueError("Unknown packaged helper")
+    path=ROOT/name
+    if path.is_symlink() or not path.is_file():
+        raise OSError("Missing or invalid packaged native helper; rebuild/install from source.")
+    mode=path.stat().st_mode
+    if not mode & stat.S_IXUSR:
+        path.chmod(mode | stat.S_IXUSR)
+    # Do not change quarantine attributes, signatures, or macOS security settings.
+    return str(path)
 proc=None
 status="Ready • microphone off"
 last_message=""
@@ -21,7 +33,7 @@ restoring_devices=False
 def load_devices():
     global device_items
     try:
-        r=subprocess.run([str(ROOT/"hal_native"),"--devices"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=4,check=True)
+        r=subprocess.run([native_helper("hal_native"),"--devices"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=4,check=True)
         data=json.loads(r.stdout)
         for direction in ("input","output"):
             items=[("SYSTEM","System default","Follow macOS default",0)]
@@ -171,7 +183,7 @@ def stop_native():
 def keychain(action, key=None):
     # Use the native Security framework helper; secrets are never command-line args or logs.
     try:
-        result=subprocess.run([str(ROOT/"hal_keychain"),action],input=key.encode() if key is not None else b"",stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=20,check=False)
+        result=subprocess.run([native_helper("hal_keychain"),action],input=key.encode() if key is not None else b"",stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=20,check=False)
         if result.returncode != 0: return None
         return result.stdout.decode() if action=="read" else True
     except (OSError,subprocess.TimeoutExpired,UnicodeError):return None
@@ -200,7 +212,7 @@ class HALN_OT_start(bpy.types.Operator):
             if not keychain("save",k):self.report({'WARNING'},"Keychain save failed; key will be held only for this session.")
         self.remember=False
         try:
-            proc=subprocess.Popen([str(ROOT/"hal_native")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            proc=subprocess.Popen([native_helper("hal_native")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             os.set_blocking(proc.stdout.fileno(),False)
             stream=b"";status="Connecting to OpenAI";mic_peak=0.;mic_packets=0;output_frames=0;played_frames=0;native_db=-160.
             send_event({"key":k,"config":CONFIG,"input_device":ctx.window_manager.hal_input_device,"output_device":ctx.window_manager.hal_output_device});api_key=k
@@ -245,7 +257,7 @@ class HALN_OT_local_test(bpy.types.Operator):
         global proc,status,stream,mic_peak,mic_packets,output_frames,played_frames,native_db
         if proc and proc.poll() is None:return {'CANCELLED'}
         try:
-            proc=subprocess.Popen([str(ROOT/"hal_native")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            proc=subprocess.Popen([native_helper("hal_native")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             os.set_blocking(proc.stdout.fileno(),False)
             stream=b"";status="Preparing local hardware test";mic_peak=0.;mic_packets=0;output_frames=0;played_frames=0;native_db=-160.
             send_event({"local_test":True,"input_device":ctx.window_manager.hal_input_device,"output_device":ctx.window_manager.hal_output_device})

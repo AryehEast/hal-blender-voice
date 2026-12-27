@@ -2,7 +2,7 @@
 
 A native, conversational Blender assistant for macOS. Speak naturally in the Blender sidebar, inspect your scene, and make precise, reversible edits to a working copy. No browser tab or local web server required.
 
-**Early preview (v0.5.0).** Developed and tested on Blender 5.2.1 on Apple silicon. Other Blender versions, Intel Macs and audio interfaces have not been validated. Windows and Linux are not supported by the native helper.
+**Early preview (v0.5.1).** Developed and tested on Blender 5.2.1 on Apple silicon. Other Blender versions, Intel Macs and audio interfaces have not been validated. Windows and Linux are not supported by the native helper.
 
 ## What it does
 
@@ -42,8 +42,8 @@ No API key, personal asset, proprietary design or pre-existing private project h
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tests/scene_smoke.py
 ```
 
-Live microphone permissions, hardware routing, and paid Realtime sessions must be tested manually by the person installing the add-on.
+The legacy Blender ZIP installer can drop executable permissions. The add-on restores the owner-execute bit on its two packaged helpers; it never removes quarantine flags or changes macOS security settings. Live microphone permissions, hardware routing, and paid Realtime sessions must be tested manually by the person installing the add-on.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). The Blender add-on and native helper source are provided so users can inspect, modify and rebuild the tool.
+GPL-3.0-or-later. See [LICENSE](LICENSE). The Blender add-on and native helper source are provided so users can inspect, modify and rebuild the tool. Install ZIPs include the GPL notice and a pointer to the matching tagged source.
